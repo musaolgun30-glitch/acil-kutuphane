@@ -40,7 +40,9 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.vikipedi != 'yok' }}
         run: |
           surum="${{ inputs.vikipedi }}"
-          ad=$(curl -s https://download.kiwix.org/zim/wikipedia/ | grep -o "wikipedia_tr_all_${surum}_[0-9-]*\.zim" | sort -u | tail -1)
+          curl -sSL --retry 5 -A "Mozilla/5.0" -o /tmp/liste.html https://download.kiwix.org/zim/wikipedia/
+          ad=$(grep -o "wikipedia_tr_all_${surum}_[0-9-]*\.zim" /tmp/liste.html | sort -u | tail -1)
+          [ -n "$ad" ] || { echo "Liste okunamadı:"; head -c 1500 /tmp/liste.html; }
           echo "İndirilen: $ad"
           test -n "$ad"
           curl -L --retry 5 -o /tmp/vikipedi.zim "https://download.kiwix.org/zim/wikipedia/$ad"
