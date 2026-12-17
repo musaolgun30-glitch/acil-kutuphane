@@ -29,8 +29,12 @@ jobs:
           sudo docker image prune --all --force || true
           df -h /
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Araçları kur
-        run: pip install libzim pillow
+        run: pip install libzim==4.1.0 pillow
 
       - name: Türkçe Vikipedi'nin son sürümünü indir
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.vikipedi != 'yok' }}
