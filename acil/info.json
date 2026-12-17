@@ -1,0 +1,10 @@
+{
+  "app_name": "Acil Kütüphane",
+  "zim_url": "https://github.com/musaolgun30-glitch/acil-kutuphane/releases/latest",
+  "version_name": "2026-12",
+  "enforced_lang": "tr",
+  "disable_external_links": true,
+  "disable_help_menu": true,
+  "upload_bundle": false,
+  "kiwix-android_revision": "latest"
+}

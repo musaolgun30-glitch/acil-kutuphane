@@ -1,0 +1,71 @@
+name: İçerik dosyasını hazırla (Vikipedi + acil kütüphane)
+
+on:
+  workflow_dispatch:
+    inputs:
+      vikipedi:
+        description: "Vikipedi sürümü: maxi = resimli, nopic = resimsiz, yok = yalnızca acil kütüphane"
+        required: true
+        default: maxi
+        type: choice
+        options: [maxi, nopic, yok]
+  push:
+    branches: [main]
+    paths: ["icerik/acil-kutuphane.html"]
+
+permissions:
+  contents: write
+
+jobs:
+  icerik:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Diskte yer aç
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune --all --force || true
+          df -h /
+
+      - name: Araçları kur
+        run: pip install libzim pillow
+
+      - name: Türkçe Vikipedi'nin son sürümünü indir
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.vikipedi != 'yok' }}
+        run: |
+          surum="${{ inputs.vikipedi }}"
+          ad=$(curl -s https://download.kiwix.org/zim/wikipedia/ | grep -o "wikipedia_tr_all_${surum}_[0-9-]*\.zim" | sort -u | tail -1)
+          echo "İndirilen: $ad"
+          test -n "$ad"
+          curl -L --retry 5 -o /tmp/vikipedi.zim "https://download.kiwix.org/zim/wikipedia/$ad"
+          ls -lh /tmp/vikipedi.zim
+
+      - name: Birleştir
+        run: |
+          mkdir -p cikti
+          if [ -f /tmp/vikipedi.zim ]; then
+            python3 icerik/birlestir.py icerik/acil-kutuphane.html cikti/acil-kutuphane.zim /tmp/vikipedi.zim
+            rm /tmp/vikipedi.zim
+          else
+            python3 icerik/birlestir.py icerik/acil-kutuphane.html cikti/acil-kutuphane.zim
+          fi
+          ls -lh cikti
+
+      - name: Büyük dosyayı parçala ve yayınla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd cikti
+          boyut=$(stat -c %s acil-kutuphane.zim)
+          if [ "$boyut" -gt 1900000000 ]; then
+            split -b 1900M -d -a 2 acil-kutuphane.zim acil-kutuphane.zim.parca
+            rm acil-kutuphane.zim
+            cp ../icerik/parcalari-birlestir.bat ../icerik/parcalari-birlestir.sh .
+          fi
+          sha256sum * > SHA256.txt
+          tag="icerik-$(date +%Y%m%d)-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" * \
+            --title "Acil Kütüphane içerik dosyası ($(date +%d.%m.%Y))" \
+            --notes "Telefondaki uygulama klasörüne kopyalanacak içerik. Parçalı ise önce parcalari-birlestir dosyasını çalıştırın. Ayrıntılar KURULUM.md dosyasında."

@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Acil durum kütüphanesi</title>
+<meta name="claude:search" content="İnternetsiz çalışan, aranabilir bir acil durum bilgi kütüphanesi. İlk yardım, su arıtma, elektrik, mühendislik, botanik, yön bulma ve iletişim konularında yazılar içerir; kullanıcı konu yazıp arar, yeni yazı ekler ve kütüphaneyi tek bir dosya olarak paketleyip başkalarına dağıtır. Kırmızı başlıklı, sade, mobil öncelikli bir hayatta kalma rehberi.">
+<meta name="theme-color" content="#c8201a">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#141414,#f1f1f1);--mut:light-dark(#5d5d5d,#a8a8a8);--red:#c8201a;--yel:#ffd23f;--card:light-dark(#f3f3f3,#1d1d1d);--line:light-dark(#e2e2e2,#2c2c2c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Archivo","Inter",system-ui,sans-serif;line-height:1.1;margin:0}
+button,input,textarea,select{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:0;padding:0 16px;font-weight:600}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--red);color:#fff;padding:22px 0 26px}
+header .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+header h1{font-size:clamp(30px,7vw,46px);font-weight:800;letter-spacing:-.01em}
+header p{margin:6px 0 16px;opacity:.9;max-width:52ch}
+.gear{background:rgba(255,255,255,.16);color:#fff;width:44px;padding:0;font-size:20px}
+.sbox{display:flex;gap:8px}
+.sbox input{flex:1;height:56px;border-radius:12px;border:0;padding:0 16px;font-size:18px;background:#fff;color:#141414}
+.off{display:inline-block;margin-top:12px;background:var(--yel);color:#141414;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px}
+</style>
+<header>
+ <div class="wrap">
+  <div class="top"><h1>Acil durum kütüphanesi</h1><button class="gear" id="admBtn" aria-label="Yönetim">⚙</button></div>
+  <p>Konu yaz, ilgili bilgiler gelsin. İnternet ya da altyapı olmadan da çalışır.</p>
+  <div class="sbox"><input id="q" type="search" placeholder="Örn: kanama, su arıtma, akü, kuzey…" autocomplete="off" aria-label="Ara"></div>
+  <span class="off" id="netState">Çevrimdışı çalışır</span>
+ </div>
+</header>
+
+<style>
+.cats{display:flex;gap:8px;overflow-x:auto;padding:14px 16px;max-width:860px;margin:0 auto;scrollbar-width:none}
+.cats button{flex:none;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.cats button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#list{display:grid;gap:10px;padding-bottom:24px}
+.item{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-weight:400}
+.item b{display:block;font-size:17px;margin-bottom:2px}
+.item small{color:var(--mut);font-size:13px}
+.item span{display:block;color:var(--mut);font-size:14px;margin-top:4px}
+mark{background:var(--yel);color:#141414;border-radius:3px;padding:0 2px}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--mut);font-size:14px;margin:6px 0 10px}
+.add{background:var(--red);color:#fff}
+</style>
+<nav class="cats" id="cats" aria-label="Kategoriler"></nav>
+<main class="wrap" id="home">
+ <div class="meta"><span id="count"></span><button class="add" id="addBtn">+ Yazı ekle</button></div>
+ <div id="list"></div>
+</main>
+
+<style>
+#art{padding:18px 16px 40px}
+.back{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+#art h2{font-size:clamp(28px,6vw,40px);margin:16px 0 4px}
+#art .cat{color:var(--red);font-weight:700;font-size:14px}
+#art .body h3{font-size:20px;margin:22px 0 6px}
+#art .body p{margin:8px 0;max-width:68ch}
+#art .body ul{padding-left:22px;margin:6px 0}
+#art .body li{margin:4px 0}
+.warn{border-left:5px solid var(--red);background:light-dark(#fdecea,#2a1513);padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0;font-weight:600}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:28px}
+.acts button{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+</style>
+<article class="wrap hide" id="art"></article>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.panel{background:var(--bg);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px 16px 28px}
+.panel h2{font-size:26px;margin-bottom:12px}
+.panel h3{font-size:18px;margin:22px 0 8px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+.panel input,.panel select,.panel textarea{width:100%;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 12px;min-height:44px}
+.panel textarea{min-height:220px;font-family:inherit}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.pri{background:var(--red);color:#fff}.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.chk{display:flex;gap:10px;align-items:center;font-weight:600;margin:14px 0 0}.chk input{width:22px;min-height:22px}
+.hint{color:var(--mut);font-size:13px;margin:6px 0}
+#msg{font-weight:600;color:var(--red);min-height:1.2em}
+</style>
+<div class="sheet hide" id="edSheet"><div class="panel">
+ <h2 id="edTitle">Yazı ekle</h2>
+ <label for="eT">Başlık</label><input id="eT">
+ <label for="eC">Kategori</label><select id="eC"></select>
+ <label for="eK">Anahtar kelimeler (virgülle)</label><input id="eK" placeholder="örn: yara, kan, pansuman">
+ <label for="eB">Metin</label><textarea id="eB" placeholder="## Ara başlık&#10;- madde&#10;! uyarı satırı&#10;Düz paragraf"></textarea>
+ <p class="hint">“## ” ara başlık, “- ” madde, “! ” kırmızı uyarı kutusu yapar.</p>
+ <div class="row"><button class="pri" id="eSave">Kaydet</button><button class="sec" id="eCancel">Vazgeç</button></div>
+</div></div>
+
+<div class="sheet hide" id="pinSheet"><div class="panel">
+ <h2>Yönetici girişi</h2>
+ <label for="pin">Yönetici PIN’i</label><input id="pin" type="password" inputmode="numeric">
+ <p id="pinMsg" class="hint"></p>
+ <div class="row"><button class="pri" id="pinOk">Giriş</button><button class="sec" id="pinCancel">Vazgeç</button></div>
+</div></div>
+
+<div class="sheet hide" id="admSheet"><div class="panel">
+ <h2>Yönetim ve dağıtım</h2>
+ <p class="hint">Kütüphaneyi tek bir HTML dosyası olarak paketleyin. Alan kişi dosyayı telefonunda açar; internet gerekmez.</p>
+ <h3>Dağıtım ayarları</h3>
+ <label for="aOwner">Dağıtan (isim veya kurum)</label><input id="aOwner">
+ <div class="chk"><input type="checkbox" id="aLock"><label for="aLock" style="margin:0">Alanlar yazı ekleyemesin / düzenleyemesin</label></div>
+ <label for="aExp">Son kullanma tarihi (boş = süresiz)</label><input id="aExp" type="date">
+ <label for="aPin">Yönetici PIN’i (ayarlara girmek için)</label><input id="aPin" type="password" inputmode="numeric" placeholder="Değiştirmek için yazın">
+ <p class="hint">Bu sınırlamalar sıradan kullanıcıyı durdurur; dosyanın kodunu açan teknik biri aşabilir.</p>
+ <div class="row"><button class="pri" id="aSave">Ayarları kaydet</button></div>
+ <h3>Paket oluştur</h3>
+ <div class="row"><button class="pri" id="pkDl">Paketi indir (.html)</button><button class="sec" id="pkCopy">Paketi kopyala</button></div>
+ <p class="hint">İndirme bazı görüntüleyicilerde engellenir; o zaman “kopyala” ile metni bir dosyaya .html uzantısıyla kaydedin.</p>
+ <h3>Yedek / içe aktar</h3>
+ <div class="row"><button class="sec" id="jCopy">Yazıları JSON olarak kopyala</button></div>
+ <label for="jFile">JSON veya paket dosyasından yazı ekle</label><input id="jFile" type="file" accept=".json,.html,.txt">
+ <p id="msg"></p>
+ <div class="row"><button class="sec" id="aClose">Kapat</button></div>
+</div></div>
+
+<div class="sheet hide" id="expSheet"><div class="panel"><h2>Bu kopyanın süresi doldu</h2><p id="expTxt"></p></div></div>
+
+<script type="application/json" id="seed">
+{"rev":1,"cfg":{"pid":"akl-ana","owner":"","locked":false,"expires":"","pin":""},
+"cats":["Acil","Sağlık","Su ve gıda","Barınak","Elektrik","Mühendislik","Botanik","Yön ve harita","İletişim","Kaynaklar"],
+"items":[
+{"id":"a1","c":"Acil","t":"Acil numaralar ve ilk dakikalar","k":"112, afad, numara, telefon, ambulans, itfaiye","b":"! Türkiye'de tüm acil durumlar için tek numara 112'dir. Hat yoğunsa kısa mesaj ve sesli mesaj daha kolay iletilir.\n## İlk dakikalarda\n- Önce kendi güvenliğini sağla: yangın, gaz, çökme, elektrik riski var mı?\n- Yaralıları say ve en ağırdan başla: solunum yok, büyük kanama, bilinç kaybı.\n- Gaz vanasını kapat, elektrik sigortasını indir.\n- Telefon pilini koru: ekran parlaklığını düşür, gereksiz uygulamaları kapat.\n## Doldurulacak bilgiler\n- Ailenin buluşma noktası: ______\n- Bölgendeki toplanma alanı: ______\n- Şehir dışındaki irtibat kişisi: ______"},
+{"id":"a2","c":"Acil","t":"Deprem anında ve sonrasında","k":"deprem, enkaz, çök kapan tutun, artçı, bina","b":"## Sarsıntı sırasında\n- ÇÖK – KAPAN – TUTUN: sağlam bir masanın yanına çök, başını ve enseni koru, tutun.\n- Merdivene, asansöre, balkona koşma. Pencerelerden uzak dur.\n- Dışarıdaysan binalardan, direklerden ve tellerden uzaklaş.\n## Sarsıntı bitince\n- Hasarlı binaya geri girme; artçılar gelir.\n- Gaz kokusu varsa ateş yakma, elektrik düğmesine dokunma.\n## Enkaz altındaysan\n- Hareketini ve toz solumayı azalt, ağzını bezle kapat.\n- Sürekli bağırma; boruya veya duvara düzenli vur, düdük varsa çal.\n- Telefonu yalnızca kısa aralıklarla kullan."},
+{"id":"s1","c":"Sağlık","t":"Ciddi kanamayı durdurma","k":"kanama, kan, yara, turnike, baskı, pansuman","b":"! Hayatı tehdit eden kanamada dakikalar önemlidir. Önce 112'yi aratmaya çalış.\n## Doğrudan baskı\n- Temiz bez veya gazlı bezi yaranın üstüne koy, avuçla güçlü ve kesintisiz bastır.\n- Bez kana doyarsa kaldırma, üstüne yenisini ekle.\n- Mümkünse yaralı uzvu kalp seviyesinin üstüne kaldır.\n## Turnike (yalnızca kol veya bacakta, baskıyla durmayan kanamada)\n- Yaranın 5–7 cm üstüne, eklem üstüne değil, bağla.\n- Kanama durana kadar sık; uygulama saatini yaraya yakın bir yere yaz.\n- Uyguladıktan sonra gevşetme; sağlık ekibine bırak.\n! Gövde, boyun ve kasıktaki yaralara turnike uygulanmaz; buralarda bezle doldurup bastırılır."},
+{"id":"s2","c":"Sağlık","t":"Temel yaşam desteği (yetişkin kalp masajı)","k":"kalp masajı, cpr, suni solunum, nefes yok, bilinç, kalp durması","b":"## Kontrol\n- Omzuna dokun, yüksek sesle seslen. Yanıt yoksa yardım iste ve 112'yi arat.\n- Başı geriye, çeneyi yukarı al; 10 saniye boyunca normal nefes alıyor mu bak.\n## Göğüs basısı\n- Ellerini göğsün ortasına üst üste koy, kolların düz.\n- Göğsü 5–6 cm aşağı bastır, dakikada 100–120 bası hızında.\n- Her basıdan sonra göğsün tam geri gelmesine izin ver.\n- Eğitimliysen 30 bası – 2 nefes; değilsen yalnızca kesintisiz bası yap.\n- Yardım gelene, kişi nefes almaya başlayana ya da yorulup devam edemeyene kadar sürdür.\n! Otomatik eksternal defibrilatör (OED) varsa hemen getirtin ve cihazın sesli komutlarına uyun."},
+{"id":"s3","c":"Sağlık","t":"Yanıklar","k":"yanık, haşlanma, ateş, sıcak su, kimyasal","b":"- Yanığı en az 20 dakika serin (buzlu değil) akan suyla soğut.\n- Yüzük, saat gibi sıkıştırıcıları şişmeden çıkar.\n- Yanığa yapışan giysiyi çekme.\n- Temiz streç film veya temiz, tüy bırakmayan bezle gevşekçe ört.\n- Kişiyi üşütme; büyük yanıklarda hipotermi riski vardır.\n! Buz, yoğurt, diş macunu, yağ sürme. Kabarcıkları patlatma.\n## Kimyasal yanık\n- Kuru tozu önce fırçala, sonra bol suyla en az 20 dakika yıka."},
+{"id":"s4","c":"Sağlık","t":"Kırık, çıkık ve burkulma","k":"kırık, atel, çıkık, burkulma, sabitleme, kemik","b":"- Uzvu bulduğun pozisyonda sabitle; düzeltmeye çalışma.\n- Atel olarak tahta, karton, rulo gazete kullanılabilir; kırığın üstündeki ve altındaki eklemi de içine al.\n- Atelle uzuv arasına yumuşak dolgu koy.\n- Bağladıktan sonra parmak uçlarını kontrol et: soğuk, morarmış veya uyuşuksa bağı gevşet.\n- Açık kırıkta kemiğe dokunma; yarayı temiz bezle ört, kenarlarından bastır.\n! Boyun veya sırt yaralanması şüphesinde, hayati tehlike yoksa kişiyi hareket ettirme."},
+{"id":"s5","c":"Sağlık","t":"Şok ve soğuk çarpması (hipotermi)","k":"şok, hipotermi, üşüme, soğuk, titreme, solukluk","b":"## Şok belirtileri\n- Soluk, soğuk ve terli cilt; hızlı ve zayıf nabız; huzursuzluk.\n- Kanamayı durdur, kişiyi sırtüstü yatır, üstünü ört, sakinleştir.\n- Yiyecek veya içecek verme.\n## Hipotermi\n- Islak giysileri çıkar, kuru battaniyeye sar; başı ve boynu ört.\n- Yerden yalıtım yap (karton, köpük, dal).\n- Bilinci açıksa ılık, şekerli içecek ver; alkol verme.\n! Çok soğumuş kişiyi sert ovma ve aniden sıcak suya sokma."},
+{"id":"w1","c":"Su ve gıda","t":"İçme suyunu güvenli hale getirme","k":"su, arıtma, kaynatma, klor, çamaşır suyu, sodis, filtre, içme suyu","b":"## Kaynatma (en güvenilir yöntem)\n- Suyu en az 1 dakika fokur fokur kaynat (2000 metrenin üstünde 3 dakika).\n- Bulanık suyu önce bezden süz, durultup üstünü al.\n## Çamaşır suyu ile\n- Yalnızca kokusuz, katkısız, %4–6 sodyum hipokloritli çamaşır suyu kullan.\n- Berrak suya litre başına 2 damla, bulanık suya 4 damla ekle.\n- Karıştır ve 30 dakika bekle; hafif klor kokusu olmalı. Yoksa işlemi tekrarla ve 15 dakika daha bekle.\n## Güneşle (SODIS)\n- Berrak suyu en fazla 2 litrelik şeffaf PET şişeye doldur.\n- Güneşli havada 6 saat, çok bulutlu havada 2 gün güneşte yatay bırak.\n! Kum–kömür filtresi yalnızca tortu ve tadı iyileştirir; mikropları öldürmez. Ardından mutlaka kaynat veya dezenfekte et. Kimyasal, yakıt veya sel sularıyla kirlenmiş su bu yöntemlerle temizlenmez."},
+{"id":"w2","c":"Su ve gıda","t":"Su ve gıda ihtiyacı, stok","k":"stok, su ihtiyacı, kalori, erzak, gıda saklama, konserve","b":"## Su\n- Kişi başı günde en az 3 litre içme suyu; yemek ve temizlikle birlikte yaklaşık 15 litre gerekir.\n- Sıcak havada, emzirmede ve ağır işte ihtiyaç artar.\n## Gıda\n- Pişirme gerektirmeyen, uzun ömürlü gıdaları seç: konserve, kuru yemiş, bulgur, mercimek, bal, kuru meyve.\n- Önce bozulacak olanları tüket, konserveyi sona bırak.\n## Saklama yöntemleri\n- Kurutma: ince dilimle, havadar ve güneşli yerde tamamen kurut.\n- Tuzlama ve salamura, şekerle reçel ve pekmez uzun süre dayanır.\n! Şişkin, akıntılı, paslı veya açılırken fışkıran konserveyi tatmadan at."},
+{"id":"b1","c":"Barınak","t":"Geçici barınak ve ısınma","k":"barınak, çadır, ısınma, soba, karbonmonoksit, uyku, yalıtım","b":"- Isı en çok yere temasla kaybedilir: önce yerden yalıtım yap (karton, köpük, kuru yaprak, dal).\n- Barınağı küçük tut; küçük hacim daha kolay ısınır.\n- Rüzgârı arkaya alan, sel ve heyelan yatağı olmayan, devrilebilecek ağaçlardan uzak bir yer seç.\n- Islak giysiyle uyuma; kuru katmanlar giy, başı ört.\n! Çadırda, arabada veya kapalı odada mangal, jeneratör, tüplü ısıtıcı yakma. Karbonmonoksit kokusuzdur ve uyurken öldürür."},
+{"id":"b2","c":"Barınak","t":"Hijyen ve tuvalet","k":"hijyen, tuvalet, el yıkama, çöp, ishal, salgın","b":"- Çukur tuvaleti su kaynaklarından en az 30 metre uzağa ve aşağıya kaz.\n- Her kullanımdan sonra üstüne toprak veya kül serp.\n- Tuvaletten sonra ve yemekten önce elleri sabunla 20 saniye yıka; sabun yoksa kül de işe yarar.\n- Çöpü kapalı tut, barınaktan uzakta topla.\n## İshal\n- Kaybedilen sıvıyı yerine koy: 1 litre temiz suya 6 silme çay kaşığı şeker ve yarım silme çay kaşığı tuz.\n! Kanlı ishal, yüksek ateş, idrara çıkamama veya bebekte uyuşukluk varsa en kısa sürede sağlık ekibine ulaş."},
+{"id":"b3","c":"Barınak","t":"Ateş yakma","k":"ateş, kibrit, çıra, odun, yakıt","b":"- Ateşin üç ihtiyacı vardır: yakıt, ısı, hava.\n- Üç boy malzeme hazırla: çıra (kuru ot, kâğıt, ağaç kabuğu), ince dal (kibrit kalınlığı), kalın odun.\n- Çırayı yak, ince dalları çadır gibi üstüne diz, alev güçlenince kalınları ekle.\n- Rüzgârı kes ama havayı tamamen kapatma.\n! Ateşi asla gözetimsiz bırakma; söndürürken su dök, karıştır, eline sıcaklık gelmeyene kadar tekrarla."},
+{"id":"e1","c":"Elektrik","t":"Elektriğin temelleri","k":"ohm, volt, amper, watt, gerilim, akım, direnç, seri, paralel","b":"## Birimler\n- Gerilim (V, volt): elektriği iten basınç.\n- Akım (A, amper): akan elektrik miktarı.\n- Direnç (Ω, ohm): akışa karşı koyma.\n- Güç (W, watt): harcanan enerji hızı.\n## Formüller\n- Ohm kanunu: V = I × R\n- Güç: P = V × I\n- Enerji: Wh = W × saat (10 W lamba 5 saatte 50 Wh harcar).\n## Bağlantılar\n- Seri: gerilimler toplanır (iki 12 V akü seri = 24 V).\n- Paralel: kapasiteler toplanır (iki 12 V 100 Ah akü paralel = 12 V 200 Ah).\n## Kablo\n- Akım arttıkça daha kalın kablo gerekir; ince kablo ısınır ve yangın çıkarır."},
+{"id":"e2","c":"Elektrik","t":"Elektrik güvenliği ve jeneratör","k":"elektrik çarpması, jeneratör, şebeke, kaçak akım, topraklama","b":"! Şebeke elektriği (230 V) öldürür. Islak zeminde ve ıslak elle elektrik işi yapma.\n- Elektrik çarpan kişiye dokunmadan önce akımı kes veya kuru tahta gibi iletken olmayan bir şeyle ayır.\n- Kopmuş tellerden en az 10 metre uzak dur.\n- Jeneratörü açık havada, pencere ve kapılardan uzakta çalıştır.\n! Jeneratörü evin prizine veya panosuna doğrudan bağlama. Akım şebekeye geri beslenir ve hatta çalışan kişiyi öldürebilir. Cihazları jeneratöre ayrı uzatma kablosuyla bağla."},
+{"id":"e3","c":"Elektrik","t":"Güneş paneli ve akü ile basit enerji","k":"güneş paneli, akü, şarj kontrol, invertör, solar, enerji","b":"## Sıralama\n- Panel → şarj kontrol cihazı → akü → (gerekirse) invertör → cihaz.\n- Paneli asla doğrudan aküye bağlama; şarj kontrol cihazı aküyü korur.\n- Akünün artı kutbuna yakın bir sigorta tak.\n## Hesap\n- 12 V 100 Ah akü = 1200 Wh enerji. Kurşun–asit akünün yalnızca yarısını kullan (≈600 Wh); lityum (LiFePO4) için yaklaşık %80.\n- 100 W panel Türkiye'de güneşli bir günde kabaca 400–500 Wh üretir; kışın ve bulutta çok daha az.\n- İnvertör kayıp yaratır; mümkünse cihazları 12 V veya USB ile doğrudan besle.\n! Aküler kısa devrede çok yüksek akım verir ve yanar. Kutuplara metal alet düşürme, kurşun–asit aküyü havalandırılan yerde şarj et."},
+{"id":"m1","c":"Mühendislik","t":"Basit makineler: kaldıraç, makara, eğik düzlem","k":"kaldıraç, makara, palanga, eğik düzlem, kama, yük kaldırma, mekanik avantaj","b":"## Kaldıraç\n- Kuvvet × kuvvet kolu = yük × yük kolu.\n- Destek noktasını yüke yaklaştır; kol uzadıkça daha az kuvvet gerekir.\n## Makara ve palanga\n- Sabit makara yalnızca yönü değiştirir.\n- Hareketli makaralarla yük taşıyan her ip kolu kuvveti böler: 4 kollu palangada yaklaşık dörtte bir kuvvet, ama ipi 4 kat çekersin.\n## Eğik düzlem\n- Rampa uzadıkça yükü itmek kolaylaşır, yol uzar.\n! Ağır yükün altına asla girme; kaldırırken altına takoz yerleştirerek ilerle."},
+{"id":"m2","c":"Mühendislik","t":"Temel düğümler","k":"düğüm, ip, halat, kazık bağı, bağlama, çadır","b":"## Kazık bağı (bowline)\n- İpin ucunda kaymayan sabit bir halka yapar; kurtarma ve bağlamada kullanılır.\n- İpte küçük bir göz yap, ucu gözün içinden yukarı çıkar, ana ipin arkasından dolaştır, tekrar gözden aşağı indir, sık.\n## Camadan (kare) düğüm\n- İki ucu birbirine bağlar: sağ üstüne sol, sonra sol üstüne sağ.\n- Yük taşıyan bağlantılar için güvenilir değildir.\n## İki yarım bağ\n- İpi direğe veya halkaya bağlamak için: direğe sar, ana ipin çevresinden iki kez aynı yöne dolaştır.\n## Gergi düğümü\n- Çadır iplerini kayarak gerdirmek için kullanılır."},
+{"id":"p1","c":"Botanik","t":"Yabani bitkiler: güvenlik kuralları","k":"bitki, yenilebilir, zehirli, mantar, yabani, ot","b":"! Yüzde yüz tanımadığın bitkiyi yeme. Bazı zehirli bitkiler yenilebilir olanlara çok benzer ve küçük miktarı öldürebilir.\n! Yabani mantar toplama. Zehirli mantarların etkisi saatler sonra başlar.\n## Türkiye'de yaygın, iyi bilinen yenilebilir otlar\n- Isırgan: eldivenle topla, haşlayınca yakıcılığı gider.\n- Semizotu: sulu, etli yapraklar; çiğ veya pişmiş yenir.\n- Ebegümeci: yaprakları pişirilerek yenir.\n- Karahindiba: genç yaprakları salata veya haşlama olur.\n## Dikkat\n- Baldıran ve benzeri zehirli bitkiler yabani havuç ve maydanoza benzer; şemsiye çiçekli bitkileri hiç toplama.\n- Yol kenarı, tarla ilacı atılmış ve kirli su kenarlarından toplama."},
+{"id":"p2","c":"Botanik","t":"Hızlı gıda bahçesi ve tohum saklama","k":"tohum, bahçe, ekim, sebze, tarım, fide, turp, fasulye","b":"## Hızlı yetişenler\n- Turp: yaklaşık 4 haftada.\n- Roka, tere, marul: 4–6 haftada yaprak verir.\n- Fasulye ve bezelye: toprağa azot kazandırır.\n- Patates: az yerde çok kalori.\n## Tohum saklama\n- Tam olgunlaşmış meyveden al, iyice kurut.\n- Kuru, serin ve karanlık yerde, kâğıt zarfta sakla; ismini ve yılını yaz.\n- Hibrit (F1) tohumlar bir sonraki yıl aynı ürünü vermeyebilir; yerel tohumları tercih et."},
+{"id":"n1","c":"Yön ve harita","t":"Pusulasız yön bulma","k":"yön, kuzey, güney, pusula, kutup yıldızı, güneş, gölge","b":"## Kutup Yıldızı (kuzey yarımküre)\n- Büyük Ayı'nın kepçe ağzındaki iki yıldızı bul.\n- Bu iki yıldız arasındaki uzaklığın yaklaşık 5 katı yukarıda Kutup Yıldızı vardır; altı kuzeydir.\n## Güneş\n- Güneş doğudan doğar, batıdan batar. Türkiye'de öğle vakti güneş güneydedir.\n## Gölge çubuğu yöntemi\n- Yere dik bir çubuk dik, gölge ucunu işaretle.\n- 15–20 dakika bekle, yeni ucu işaretle.\n- İlk işaretten ikinciye çizilen çizgi kabaca batıdan doğuya gider.\n## Saat yöntemi\n- Akrebi güneşe doğrult; akrep ile saat 12 arasının ortası güneyi gösterir (yaz saati varsa 1'i kullan)."},
+{"id":"n2","c":"Yön ve harita","t":"Harita okuma","k":"harita, ölçek, eş yükselti, koordinat, enlem, boylam, topografik","b":"## Ölçek\n- 1:25.000 ölçekte haritada 1 cm, arazide 250 metredir.\n## Eş yükselti eğrileri\n- Aynı yükseklikteki noktaları birleştirir.\n- Sık çizgiler dik yamaç, seyrek çizgiler yumuşak eğim demektir.\n- V biçimli çizgilerin sivri ucu yukarıyı gösteriyorsa vadi, aşağıyı gösteriyorsa sırttır.\n## Koordinat\n- Enlem kuzey–güney konumunu, boylam doğu–batı konumunu verir.\n- Konumunu bildirirken önce enlem, sonra boylam söyle.\n## Haritayı yöne oturtma\n- Haritanın kuzeyini gerçek kuzeye çevir; yol ve dereleri arazideki karşılıklarıyla eşleştir."},
+{"id":"c1","c":"İletişim","t":"Şebeke yokken iletişim","k":"telsiz, sinyal, sos, mors, düdük, ayna, haberleşme","b":"## Telsiz\n- PMR446 el telsizleri lisans gerektirmez; açık arazide birkaç kilometreye kadar ulaşır.\n- Aileyle önceden bir kanal ve sabit dinleme saatleri belirle (örn. her saat başı 5 dakika).\n## Sinyal\n- Uluslararası yardım işareti üçlüdür: 3 düdük, 3 ateş, 3 ışık.\n- Mors SOS: ··· ––– ··· (3 kısa, 3 uzun, 3 kısa).\n- Ayna veya parlak metalle güneşi uçağa ya da ekibe yansıt.\n- Yere büyük harflerle SOS veya V (yardım gerek) yaz.\n## Yazılı iz\n- Bulunduğun yerden ayrılırsan nereye ve ne zaman gittiğini görünür bir yere yaz."},
+{"id":"k1","c":"Kaynaklar","t":"Türkçe Vikipedi ve haritaları internetsiz kullanma","k":"vikipedi, wikipedia, kiwix, zim, harita, çevrimdışı, organic maps, osmand","b":"Bu kütüphane temel bilgileri taşır. Tüm Türkçe Vikipedi ve ayrıntılı haritalar çok büyük olduğu için ayrı uygulamalarla, internet varken önceden indirilmelidir.\n## Vikipedi\n- Kiwix uygulamasını kur ve Türkçe Vikipedi dosyasını (ZIM) indir. Resimsiz sürüm çok daha küçüktür.\n- Kiwix'te tıp, ders ve rehber koleksiyonları da indirilebilir.\n## Harita\n- Organic Maps veya OsmAnd ile Türkiye haritasını telefona indir; konum (GPS) internetsiz çalışır.\n## Dağıtım\n- İndirilen dosyalar hafıza kartı veya bilgisayarla başka telefonlara kopyalanabilir.\n! İnternet kesilmeden önce indir; sonradan mümkün olmaz."}
+]}
+</script>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const TEMPLATE='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+const seed=JSON.parse($('seed').textContent);
+let cfg=seed.cfg,items=seed.items,cats=seed.cats,cur='Tümü',admin=false,editing=null;
+const LK='akl:'+cfg.pid;
+const load=()=>{try{return JSON.parse(localStorage.getItem(LK)||'null')}catch(e){return null}};
+const save=()=>{try{localStorage.setItem(LK,JSON.stringify({rev:seed.rev,cfg,items}))}catch(e){}};
+const st=load();
+if(st&&st.rev>=seed.rev){items=st.items;cfg=Object.assign({},cfg,st.cfg)}
+else if(st){const own=st.items.filter(x=>x.own&&!items.some(y=>y.id===x.id));items=items.concat(own)}
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i');
+const hash=s=>{let h=2166136261;for(const c of 'akl'+s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const canEdit=()=>!cfg.locked||admin;
+
+if(cfg.expires&&today()>cfg.expires){$('expSheet').classList.remove('hide');$('expTxt').textContent='Bu kütüphane kopyası '+cfg.expires+' tarihinde sona erdi.'+(cfg.owner?' Yeni kopya için: '+cfg.owner:'')}
+
+function hl(text,terms){let t=esc(text);for(const w of terms){if(w.length<2)continue;const n=norm(t);let out='',i=0,j;while((j=n.indexOf(w,i))>-1){out+=t.slice(i,j)+'<mark>'+t.slice(j,j+w.length)+'</mark>';i=j+w.length}t=out+t.slice(i)}return t}
+function plain(b){return b.replace(/^(## |- |! )/gm,'').replace(/\n/g,' ')}
+
+function renderCats(){$('cats').innerHTML=['Tümü',...cats].map(c=>`<button aria-pressed="${c===cur}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}
+function renderList(){
+ const q=norm($('q').value.trim()),terms=q.split(/\s+/).filter(Boolean);
+ let rows=items.filter(x=>cur==='Tümü'||x.c===cur).map(x=>{
+  if(!terms.length)return{x,s:0};
+  const t=norm(x.t),k=norm(x.k||''),b=norm(x.b);let s=0;
+  for(const w of terms){const ok=t.includes(w)||k.includes(w)||b.includes(w);if(!ok)return null;s+=(t.includes(w)?10:0)+(k.includes(w)?5:0)+(b.split(w).length-1)}
+  return{x,s}}).filter(Boolean);
+ if(terms.length)rows.sort((a,b)=>b.s-a.s);
+ $('count').textContent=rows.length+' yazı'+(terms.length?' bulundu':'');
+ $('list').innerHTML=rows.length?rows.map(({x})=>{
+  const p=plain(x.b),n=norm(p);let i=terms.length?Math.max(0,n.indexOf(terms[0])-50):0;
+  const sn=(i?'…':'')+p.slice(i,i+150)+'…';
+  return `<button class="item" data-id="${esc(x.id)}"><small>${esc(x.c)}</small><b>${hl(x.t,terms)}</b><span>${hl(sn,terms)}</span></button>`}).join('')
+ :'<p>Bu konuda yazı yok. '+(canEdit()?'“Yazı ekle” ile kendin ekleyebilirsin.':'')+'</p>';
+ $('addBtn').classList.toggle('hide',!canEdit());
+}
+function body(b){
+ let h='',ul=false;
+ for(const l of b.split('\n')){
+  const li=l.startsWith('- ');
+  if(ul&&!li){h+='</ul>';ul=false}
+  if(li){if(!ul){h+='<ul>';ul=true}h+='<li>'+esc(l.slice(2))+'</li>'}
+  else if(l.startsWith('## '))h+='<h3>'+esc(l.slice(3))+'</h3>';
+  else if(l.startsWith('! '))h+='<div class="warn">'+esc(l.slice(2))+'</div>';
+  else if(l.trim())h+='<p>'+esc(l)+'</p>';
+ }
+ return h+(ul?'</ul>':'');
+}
+function openArt(id){
+ const x=items.find(y=>y.id===id);if(!x)return;
+ $('art').innerHTML=`<button class="back" id="backBtn">← Geri</button><h2>${esc(x.t)}</h2><div class="cat">${esc(x.c)}</div><div class="body">${body(x.b)}</div>`+(canEdit()?`<div class="acts"><button id="edBtn">Düzenle</button><button id="delBtn">Sil</button></div>`:'');
+ $('home').classList.add('hide');$('cats').classList.add('hide');$('art').classList.remove('hide');scrollTo(0,0);
+ $('backBtn').onclick=closeArt;
+ if(canEdit()){$('edBtn').onclick=()=>openEd(x);let armed=false;$('delBtn').onclick=e=>{if(!armed){armed=true;e.target.textContent='Silmek için tekrar dokun';return}items=items.filter(y=>y.id!==x.id);save();closeArt()}}
+}
+function closeArt(){$('art').classList.add('hide');$('home').classList.remove('hide');$('cats').classList.remove('hide');renderList()}
+function openEd(x){
+ editing=x||null;$('edTitle').textContent=x?'Yazıyı düzenle':'Yazı ekle';
+ $('eC').innerHTML=cats.map(c=>`<option>${esc(c)}</option>`).join('');
+ $('eT').value=x?x.t:'';$('eC').value=x?x.c:(cur==='Tümü'?cats[0]:cur);$('eK').value=x?x.k||'':'';$('eB').value=x?x.b:'';
+ $('edSheet').classList.remove('hide');$('eT').focus();
+}
+$('eSave').onclick=()=>{
+ const t=$('eT').value.trim(),b=$('eB').value.trim();if(!t||!b){$('eT').focus();return}
+ const d={t,c:$('eC').value,k:$('eK').value.trim(),b};
+ if(editing)Object.assign(editing,d);else{editing={id:'u'+Date.now().toString(36),own:true,...d};items.push(editing)}
+ save();$('edSheet').classList.add('hide');const id=editing.id;editing=null;renderList();openArt(id);
+};
+$('eCancel').onclick=()=>$('edSheet').classList.add('hide');
+$('addBtn').onclick=()=>openEd();
+$('cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.c;renderCats();renderList()};
+$('list').onclick=e=>{const b=e.target.closest('.item');if(b)openArt(b.dataset.id)};
+$('q').addEventListener('input',()=>{if(!$('art').classList.contains('hide'))closeArt();renderList()});
+
+// yönetim
+function openAdm(){$('aOwner').value=cfg.owner||'';$('aLock').checked=!!cfg.locked;$('aExp').value=cfg.expires||'';$('aPin').value='';$('msg').textContent='';$('admSheet').classList.remove('hide')}
+$('admBtn').onclick=()=>{if(cfg.pin&&!admin){$('pin').value='';$('pinMsg').textContent='';$('pinSheet').classList.remove('hide');$('pin').focus()}else{admin=true;openAdm()}};
+$('pinOk').onclick=()=>{if(hash($('pin').value)===cfg.pin){admin=true;$('pinSheet').classList.add('hide');renderList();openAdm()}else $('pinMsg').textContent='PIN yanlış.'};
+$('pinCancel').onclick=()=>$('pinSheet').classList.add('hide');
+$('aClose').onclick=()=>{$('admSheet').classList.add('hide');renderList()};
+function applyCfg(){cfg.owner=$('aOwner').value.trim();cfg.locked=$('aLock').checked;cfg.expires=$('aExp').value;if($('aPin').value)cfg.pin=hash($('aPin').value);save()}
+$('aSave').onclick=()=>{applyCfg();$('msg').textContent='Ayarlar kaydedildi.'+(cfg.locked&&!cfg.pin?' Kilit için bir PIN de belirleyin.':'')};
+function pack(){
+ applyCfg();
+ const data={rev:Date.now(),cfg,cats,items};
+ const json=JSON.stringify(data).replace(/</g,'\\u003c');
+ return TEMPLATE.replace(/(<script type="application\/json" id="seed">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+'\n'+json+'\n'+b);
+}
+$('pkDl').onclick=()=>{
+ try{const u=URL.createObjectURL(new Blob([pack()],{type:'text/html'}));const a=document.createElement('a');a.href=u;a.download='acil-durum-kutuphanesi.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);$('msg').textContent='İndirme başlatıldı. Başlamadıysa “Paketi kopyala”yı kullanın.'}
+ catch(e){$('msg').textContent='İndirme engellendi; “Paketi kopyala”yı kullanın.'}
+};
+async function copy(txt,ok){try{await navigator.clipboard.writeText(txt);$('msg').textContent=ok}catch(e){$('msg').textContent='Kopyalama engellendi.'}}
+$('pkCopy').onclick=()=>copy(pack(),'Paket kopyalandı. Bir metin dosyasına yapıştırıp .html uzantısıyla kaydedin.');
+$('jCopy').onclick=()=>copy(JSON.stringify(items,null,1),'Yazılar JSON olarak kopyalandı.');
+$('jFile').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{let t=await f.text(),arr;
+  const m=t.match(/<script type="application\/json" id="seed">([\s\S]*?)<\/script>/);
+  if(m)arr=JSON.parse(m[1]).items;else{const j=JSON.parse(t);arr=Array.isArray(j)?j:j.items}
+  let n=0;for(const x of arr){if(!x||!x.t||!x.b)continue;const ex=items.find(y=>y.id===x.id);if(ex)Object.assign(ex,x);else{items.push({id:x.id||'u'+Date.now().toString(36)+n,c:cats.includes(x.c)?x.c:'Kaynaklar',t:x.t,k:x.k||'',b:x.b,own:true})}n++}
+  save();renderList();$('msg').textContent=n+' yazı eklendi veya güncellendi.'}
+ catch(err){$('msg').textContent='Dosya okunamadı.'}
+ e.target.value='';
+};
+const net=()=>{$('netState').textContent=navigator.onLine?'Çevrimdışı da çalışır':'Şu an çevrimdışısınız — kütüphane çalışıyor'};
+addEventListener('online',net);addEventListener('offline',net);net();
+renderCats();renderList();
+}
+</script>
+</body>
+</html>

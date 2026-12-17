@@ -1,0 +1,46 @@
+name: Uygulamayı derle (APK)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["acil/**", ".github/workflows/uygulama.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          java-version: 21
+          distribution: temurin
+
+      - name: Kiwix Android kaynak kodunu al
+        run: git clone --depth=1 --single-branch --branch main https://github.com/kiwix/kiwix-android.git
+
+      - name: Uygulama ayarlarını ve simgelerini kopyala
+        run: |
+          mkdir -p kiwix-android/branded/src/acil
+          cp acil/info.json kiwix-android/branded/src/acil/info.json
+          cp -r acil/res kiwix-android/branded/src/acil/
+
+      - name: APK derle
+        working-directory: kiwix-android
+        run: ./gradlew --no-daemon :branded:assembleAcilRelease
+
+      - name: APK'yı sürüm olarak yayınla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk=$(find kiwix-android/branded/build/outputs/apk -name '*.apk' | head -1)
+          cp "$apk" Acil-Kutuphane.apk
+          tag="uygulama-$(date +%Y%m%d)-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" Acil-Kutuphane.apk \
+            --title "Acil Kütüphane uygulaması ($(date +%d.%m.%Y))" \
+            --notes "Telefona kurulacak uygulama. Kurulum için depodaki KURULUM.md dosyasına bakın."
